@@ -13,6 +13,7 @@
   <nav class="tabs" role="tablist" aria-label="Tools">
     <a href="#clock" role="tab" id="tab-clock" aria-controls="view-clock">Clock</a>
     <a href="#960" role="tab" id="tab-960" aria-controls="view-960">Chess960</a>
+    <a href="#random" role="tab" id="tab-random" aria-controls="view-random">Random</a>
   </nav>
 
   <main>
@@ -134,6 +135,39 @@
         <p class="hint">Position numbers follow the standard Scharnagl numbering. #518 is the classical setup.</p>
       </div>
     </section>
+
+    <!-- Random numbers -->
+    <section id="view-random" class="view" role="tabpanel" aria-labelledby="tab-random" hidden>
+      <div class="rng">
+        <div class="rng-display">
+          <p class="rng-result" id="rng-result" aria-live="polite">?</p>
+          <p class="rng-sub" id="rng-sub">Pick a range and generate</p>
+        </div>
+        <button type="button" class="btn primary big" id="rng-go">Generate</button>
+        <div class="rng-quick" id="rng-quick"></div>
+        <form class="fields" id="rng-form" novalidate>
+          <label>From
+            <input type="number" id="rng-min" step="1" inputmode="numeric">
+          </label>
+          <label>To
+            <input type="number" id="rng-max" step="1" inputmode="numeric">
+          </label>
+          <label>How many
+            <input type="number" id="rng-count" min="1" max="100" step="1" inputmode="numeric">
+          </label>
+          <label class="check"><input type="checkbox" id="rng-unique"> No repeats</label>
+          <button type="submit" hidden></button>
+        </form>
+        <p class="rng-error" id="rng-error" role="alert"></p>
+        <div class="rng-history" id="rng-history-wrap" hidden>
+          <div class="rng-history-head">
+            <h2>History</h2>
+            <button type="button" class="btn" id="rng-clear">Clear</button>
+          </div>
+          <ol id="rng-history"></ol>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -143,6 +177,8 @@
   <script src="js/chess960.js"></script>
   <script src="js/timecontrol.js"></script>
   <script src="js/clock.js"></script>
+  <script src="js/random.js"></script>
+  <script src="js/random-view.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

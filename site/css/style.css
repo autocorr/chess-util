@@ -355,3 +355,45 @@ dialog.confirm p { margin: 0.2rem 0 1rem; font-size: 1.1rem; font-weight: 600; }
 .fen-actions { display: flex; gap: 0.5rem; }
 .fen-actions .btn { flex: 1; }
 .c960 .hint { margin: 0; text-align: center; }
+
+/* ---------- random numbers ---------- */
+
+.rng {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.rng-display {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  min-height: 11rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.rng-result {
+  margin: 0;
+  font-size: clamp(3.5rem, 20vw, 6rem);
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rng-result.many { font-size: clamp(1.4rem, 6vw, 2rem); line-height: 1.4; }
+.rng-result.pop { animation: pop 0.18s ease-out; }
+@keyframes pop { from { transform: scale(0.85); opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .rng-result.pop { animation: none; } }
+.rng-sub { margin: 0.4rem 0 0; color: var(--muted); font-weight: 600; }
+.rng-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.rng-quick .btn { padding: 0.6rem 0.2rem; }
+.rng-error { margin: 0; color: #ff8a84; font-weight: 600; min-height: 1.2em; }
+.rng-error:empty { display: none; }
+.rng-history-head { display: flex; align-items: center; justify-content: space-between; }
+.rng-history h2 { font-size: 1rem; margin: 0; color: var(--muted); }
+.rng-history ol { margin: 0.5rem 0 0; padding-left: 1.6rem; line-height: 1.7; font-variant-numeric: tabular-nums; }
+.rng-history .btn { padding: 0.3rem 0.8rem; font-size: 0.9rem; }

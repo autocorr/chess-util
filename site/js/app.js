@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tab routing (#clock, #960, #960/<n>) and the Chess960 view.
+// Tab routing (#clock, #960, #960/<n>, #random) and the Chess960 view.
 (function () {
   'use strict';
 
@@ -75,12 +75,12 @@
 
   // ---------- routing ----------
 
-  const views = { clock: $('view-clock'), 960: $('view-960') };
-  const tabs = { clock: $('tab-clock'), 960: $('tab-960') };
+  const views = { clock: $('view-clock'), 960: $('view-960'), random: $('view-random') };
+  const tabs = { clock: $('tab-clock'), 960: $('tab-960'), random: $('tab-random') };
 
   function route() {
     const [name, arg] = location.hash.replace(/^#/, '').split('/');
-    const view = name === '960' ? '960' : 'clock';
+    const view = name in views ? name : 'clock';
     for (const key of Object.keys(views)) {
       views[key].hidden = key !== view;
       tabs[key].setAttribute('aria-selected', String(key === view));

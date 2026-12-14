@@ -1,6 +1,6 @@
 # Chess Clock & Chess960
 
-A small, dependency-free static web app with two chess utilities:
+A small, dependency-free static web app with three utilities for the chess table:
 
 1. **Chess clock**: a two-player clock designed for a phone lying between the players.
    The top half is rotated to face the opponent.
@@ -17,6 +17,10 @@ A small, dependency-free static web app with two chess utilities:
    numbered 0–959 using the standard Scharnagl numbering (518 = classical).
    It shows the back-rank letters and the X-FEN, and has a shareable link (`#960/<n>`).
 
+3. **Random numbers**: whole numbers in any range (one or up to 100 at a time, optionally
+   with no repeats), plus quick coin flip, d6, d20 and 1–100 buttons, and a history of
+   recent results. It uses the platform CSPRNG with rejection sampling, so results are unbiased.
+
 Everything is plain HTML, CSS and JavaScript in [`site/`](site/). There is no build step and no external libraries.
 
 ## Run locally
@@ -30,7 +34,7 @@ Opening `site/index.html` directly from disk also works.
 
 ## Tests
 
-The Chess960 and time-control logic have unit tests that use Node's built-in test runner (Node 18+, no packages):
+The Chess960, time-control and random-number logic have unit tests that use Node's built-in test runner (Node 18+, no packages):
 
 ```sh
 node --test tests/*.test.js
