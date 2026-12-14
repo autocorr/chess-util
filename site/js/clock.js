@@ -8,8 +8,8 @@
   const PRESETS = [
     ...[[1, 0], [2, 1], [3, 0], [3, 2], [5, 0], [5, 3], [10, 0], [10, 5], [15, 10], [30, 0], [30, 20], [90, 30]]
       .map(([min, inc]) => ({ label: `${min} + ${inc}`, base: min * 60, inc, periods: 5, mode: 'fischer' })),
-    { label: 'Byo-yomi 10 + 5×30s', base: 600, inc: 30, periods: 5, mode: 'byoyomi', wide: true },
-    { label: 'Byo-yomi 30 + 3×60s', base: 1800, inc: 60, periods: 3, mode: 'byoyomi', wide: true },
+    { label: 'Byo 10 + 5×30s', title: 'Byo-yomi: 10 min, then 5 periods of 30 s', base: 600, inc: 30, periods: 5, mode: 'byoyomi', wide: true },
+    { label: 'Byo 30 + 3×60s', title: 'Byo-yomi: 30 min, then 3 periods of 60 s', base: 1800, inc: 60, periods: 3, mode: 'byoyomi', wide: true },
     { label: 'Hourglass 1 min', base: 60, inc: 0, periods: 5, mode: 'hourglass', wide: true },
     { label: 'Hourglass 3 min', base: 180, inc: 0, periods: 5, mode: 'hourglass', wide: true },
     { label: 'Classical 90/40, then 30, + 30s', base: 5400, inc: 30, periods: 5, mode: 'fischer', stages: [{ at: 40, add: 1800 }], full: true },
@@ -467,6 +467,7 @@
     btn.type = 'button';
     btn.className = pr.full ? 'preset full' : pr.wide ? 'preset wide' : 'preset';
     btn.textContent = pr.label;
+    if (pr.title) { btn.title = pr.title; btn.setAttribute('aria-label', pr.title); }
     btn.dataset.i = String(i);
     btn.addEventListener('click', () => fillForm({ ...pr, sound: fSound.checked }));
     presetsEl.appendChild(btn);
