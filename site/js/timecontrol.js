@@ -3,6 +3,8 @@
 //
 // A time control `tc` is { mode, base, inc, periods } with base and inc in ms.
 // base is either one number for both players or [top, bottom] for handicap games.
+// Optional stages [{ at, add }] add `add` ms to a player's clock when they complete
+// move number `at` (multi-stage controls such as 90 min for 40 moves, then 30 min).
 // Modes:
 //   fischer    inc is added after each move
 //   delay      the clock waits inc before counting down each turn (US simple delay)
@@ -18,7 +20,12 @@
   /** New per-player state for a time control. */
   function initial(tc) {
     const base = Array.isArray(tc.base) ? tc.base : [tc.base, tc.base];
-    return { rem: [base[0], base[1]], periods: [tc.periods, tc.periods] };
+    return { rem: [base[0], base[1]], periods: [tc.periods, tc.periods], moves: [0, 0] };
+  }
+
+  /** The next stage a player who has completed `moves` moves will reach, or null. */
+  function nextStage(tc, moves) {
+    return (tc.stages || []).find((sg) => sg.at > moves) || null;
   }
 
   /**
@@ -63,6 +70,7 @@
   function commit(tc, st, p, e, moved) {
     const rem = st.rem.slice();
     const periods = st.periods.slice();
+    const moves = st.moves.slice();
     const q = 1 - p;
     switch (tc.mode) {
       case 'fischer':
@@ -90,14 +98,17 @@
       default:
         throw new Error(`unknown mode ${tc.mode}`);
     }
-    if (!moved) {
+    if (moved) {
+      moves[p] += 1;
+      for (const sg of tc.stages || []) if (sg.at === moves[p]) rem[p] += sg.add;
+    } else {
       rem[p] = 0;
       periods[p] = 0;
     }
-    return { rem, periods };
+    return { rem, periods, moves };
   }
 
-  const api = { MODES, initial, view, commit };
+  const api = { MODES, initial, view, commit, nextStage };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TimeControl = api;
 })(globalThis);

@@ -98,6 +98,13 @@
               <input type="number" id="set-periods" min="1" max="99" step="1" inputmode="numeric" required>
             </label>
             <p class="mode-help" id="mode-help"></p>
+            <div class="stages f-stages">
+              <p class="who">Extra time controls</p>
+              <p class="mode-help">Add time when a player completes a set move, as in classical games
+                (e.g. 90 minutes for 40 moves, then 30 more).</p>
+              <div id="stage-list" class="stage-list"></div>
+              <button type="button" class="btn" id="stage-add">Add time control</button>
+            </div>
             <label class="check"><input type="checkbox" id="set-sound"> Sound effects</label>
           </div>
           <p class="hint">Tap your own side after each move to start your opponent's clock.

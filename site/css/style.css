@@ -199,6 +199,8 @@ body[data-view="clock"] .footer { display: none; }
 
 .format {
   min-width: 4.5rem;
+  max-width: 9.5rem;
+  line-height: 1.2;
   text-align: center;
   color: var(--muted);
   font-weight: 700;
@@ -245,6 +247,7 @@ dialog h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
   touch-action: manipulation;
 }
 .preset.wide { grid-column: span 2; font-size: 0.9rem; }
+.preset.full { grid-column: 1 / -1; font-size: 0.9rem; }
 .preset.selected { background: var(--accent); border-color: var(--accent-hi); color: #fff; }
 
 .fields {
@@ -262,6 +265,15 @@ dialog h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
 .fields .f-mode, .mode-help { grid-column: 1 / -1; }
 .fields .who { grid-column: 1 / -1; margin: 0.2rem 0 -0.4rem; font-weight: 700; }
 #settings-form:not([data-handicap="1"]) .f-handicap { display: none; }
+#settings-form[data-mode="byoyomi"] .f-stages,
+#settings-form[data-mode="hourglass"] .f-stages { display: none; }
+.stages { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.6rem; }
+.stages .who { margin: 0.2rem 0 0; }
+.stage-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.stage-list:empty { display: none; }
+.stage-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; }
+.stage-row .stage-del { width: 2.6rem; height: 2.6rem; font-size: 1.3rem; }
+.stages > .btn { align-self: flex-start; }
 .mode-help { margin: 0; font-size: 0.85rem; line-height: 1.4; color: var(--muted); }
 #settings-form:not([data-mode="byoyomi"]) .f-periods,
 #settings-form[data-mode="hourglass"] .f-inc { display: none; }

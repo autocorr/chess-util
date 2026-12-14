@@ -12,9 +12,12 @@
     { label: 'Byo-yomi 30 + 3×60s', base: 1800, inc: 60, periods: 3, mode: 'byoyomi', wide: true },
     { label: 'Hourglass 1 min', base: 60, inc: 0, periods: 5, mode: 'hourglass', wide: true },
     { label: 'Hourglass 3 min', base: 180, inc: 0, periods: 5, mode: 'hourglass', wide: true },
+    { label: 'Classical 90/40, then 30, + 30s', base: 5400, inc: 30, periods: 5, mode: 'fischer', stages: [{ at: 40, add: 1800 }], full: true },
   ];
+  const STAGE_MODES = ['fischer', 'delay', 'bronstein']; // modes that can have extra time controls
+  const MAX_STAGES = 5;
   const STORAGE_KEY = 'chess-utils.clock.v1';
-  const DEFAULTS = { base: 300, base2: 300, handicap: false, inc: 3, periods: 5, mode: 'fischer', sound: true };
+  const DEFAULTS = { base: 300, base2: 300, handicap: false, inc: 3, periods: 5, mode: 'fischer', stages: [], sound: true };
   const LOW_TIME_MS = 10000;
   const INC_LABELS = {
     fischer: 'Increment (s)', delay: 'Delay (s)', bronstein: 'Delay (s)', byoyomi: 'Period length (s)', hourglass: '',
@@ -52,13 +55,14 @@
   const fMode = $('set-mode');
   const fSound = $('set-sound');
   const presetsEl = $('presets');
+  const stageList = $('stage-list');
+  const stageAddBtn = $('stage-add');
 
   let settings = loadSettings();
 
   // Game state. Players: 0 = top, 1 = bottom.
   const s = {
-    st: null, // TimeControl state: main time and byo-yomi periods at the start of the turn
-    moves: [0, 0],
+    st: null, // TimeControl state at the start of the turn: main time, byo-yomi periods, moves
     active: null, // whose clock is running (null before the first tap)
     paused: false,
     flagged: null, // player who ran out of time
@@ -90,8 +94,21 @@
       inc,
       periods: int(o.periods, 1, 99, DEFAULTS.periods),
       mode,
+      stages: sanitizeStages(o.stages, int),
       sound: o.sound !== false,
     };
+  }
+
+  /** Stages sorted by move, each after the previous one, at most MAX_STAGES. */
+  function sanitizeStages(list, int) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    for (const sg of list) {
+      const at = int(sg && sg.at, 0, 999, 0);
+      const add = int(sg && sg.add, 0, 36000, 0);
+      if (at >= 1 && add >= 1 && (!out.length || at > out[out.length - 1].at)) out.push({ at, add });
+    }
+    return out.slice(0, MAX_STAGES);
   }
 
   function loadSettings() {
@@ -112,16 +129,28 @@
     base: [settings.base * 1000, settings.base2 * 1000],
     inc: settings.inc * 1000,
     periods: settings.periods,
+    stages: STAGE_MODES.includes(settings.mode) ? settings.stages.map((sg) => ({ at: sg.at, add: sg.add * 1000 })) : [],
   });
 
   const formatMinutes = (sec) => (sec % 60 === 0 ? String(sec / 60) : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
 
-  function formatControl({ base, base2, handicap, inc, periods, mode }) {
-    const b = handicap && base2 !== base ? `${formatMinutes(base)} vs ${formatMinutes(base2)}` : formatMinutes(base);
+  /** Short description for the control bar, e.g. "5 + 3" or "90/40, 30 + 30" (FIDE style). */
+  function formatControl({ base, base2, handicap, inc, periods, mode, stages }) {
+    let b = handicap && base2 !== base ? `${formatMinutes(base)} vs ${formatMinutes(base2)}` : formatMinutes(base);
     switch (mode) {
       case 'byoyomi': return `${b} + ${periods}×${inc}s`;
       case 'hourglass': return `${b} hourglass`;
-      default: return inc === 0 ? `${b} + 0` : `${b} ${{ fischer: '+', delay: 'd', bronstein: 'b' }[mode]} ${inc}`;
+      default: {
+        if (stages.length) {
+          const parts = [`${b}/${stages[0].at}`];
+          stages.forEach((sg, i) => {
+            const next = stages[i + 1];
+            parts.push(next ? `${formatMinutes(sg.add)}/${next.at - sg.at}` : formatMinutes(sg.add));
+          });
+          b = parts.join(', ');
+        }
+        return inc === 0 ? `${b} + 0` : `${b} ${{ fischer: '+', delay: 'd', bronstein: 'b' }[mode]} ${inc}`;
+      }
     }
   }
 
@@ -155,7 +184,6 @@
     if (s.paused || p !== s.active) return;
     if (viewOf(p).out) { flag(p); return; }
     s.st = TC.commit(tc(), s.st, p, turnElapsedNow(), true);
-    s.moves[p] += 1;
     startTurn(1 - p);
     beep(660, 0.05, 0.12);
     afterStateChange();
@@ -188,7 +216,6 @@
 
   function reset() {
     s.st = TC.initial(tc());
-    s.moves = [0, 0];
     s.active = null;
     s.paused = false;
     s.flagged = null;
@@ -233,11 +260,17 @@
     if (settings.mode === 'byoyomi') {
       return v.byo ? `Byo-yomi · ${v.periods} left` : `then ${v.periods}×${settings.inc}s`;
     }
+    const parts = [];
     if (settings.mode === 'delay' && p === s.active && settings.inc > 0) {
       const left = settings.inc * 1000 - turnElapsedNow();
-      if (left > 0) return `Delay ${(left / 1000).toFixed(1)}`;
+      if (left > 0) parts.push(`Delay ${(left / 1000).toFixed(1)}`);
     }
-    return '';
+    const next = TC.nextStage(tc(), s.st.moves[p]);
+    if (next) {
+      const n = next.at - s.st.moves[p];
+      parts.push(`${n} ${n === 1 ? 'move' : 'moves'} to +${formatMinutes(next.add / 1000)} min`);
+    }
+    return parts.join(' · ');
   }
 
   function render() {
@@ -245,7 +278,7 @@
     for (const p of [0, 1]) {
       const v = viewOf(p);
       setText(timeEls[p], formatTime(v.ms));
-      setText(movesEls[p], `Moves: ${s.moves[p]}`);
+      setText(movesEls[p], `Moves: ${s.st.moves[p]}`);
       setText(infoEls[p], infoText(p, v));
       panels[p].classList.toggle('active', p === s.active);
       panels[p].classList.toggle('flagged', p === s.flagged);
@@ -317,6 +350,10 @@
       handicap: fHandicap.checked,
       inc: Number(fInc.value),
       periods: Number(fPeriods.value),
+      stages: [...stageList.children].map((row) => ({
+        at: Number(row.querySelector('.stage-at').value),
+        add: Number(row.querySelector('.stage-add').value) * 60,
+      })),
       mode: fMode.value,
       sound: fSound.checked,
     };
@@ -331,6 +368,9 @@
     fHandicap.checked = o.handicap === true;
     fInc.value = o.inc;
     fPeriods.value = o.periods;
+    stageList.replaceChildren();
+    stageAddBtn.hidden = false;
+    (o.stages || []).forEach((sg) => addStageRow(sg.at, sg.add / 60));
     fMode.value = o.mode;
     fSound.checked = o.sound;
     onFormChange();
@@ -346,15 +386,42 @@
       const pr = PRESETS[Number(btn.dataset.i)];
       const on = !f.handicap && pr.mode === f.mode && pr.base === f.base &&
         (f.mode === 'hourglass' || pr.inc === f.inc) &&
-        (f.mode !== 'byoyomi' || pr.periods === f.periods);
+        (f.mode !== 'byoyomi' || pr.periods === f.periods) &&
+        (!STAGE_MODES.includes(f.mode) || JSON.stringify(pr.stages || []) === JSON.stringify(f.stages));
       btn.classList.toggle('selected', on);
     }
   }
 
+  function addStageRow(at, addMin) {
+    const row = document.createElement('div');
+    row.className = 'stage-row';
+    row.innerHTML = `
+      <label>After move <input type="number" class="stage-at" min="1" max="999" step="1" inputmode="numeric"></label>
+      <label>Add minutes <input type="number" class="stage-add" min="1" max="600" step="1" inputmode="numeric"></label>
+      <button type="button" class="btn square stage-del" aria-label="Remove this time control">×</button>`;
+    row.querySelector('.stage-at').value = at;
+    row.querySelector('.stage-add').value = addMin;
+    row.querySelectorAll('input').forEach((el) => el.addEventListener('input', onFormChange));
+    row.querySelector('.stage-del').addEventListener('click', () => {
+      row.remove();
+      stageAddBtn.hidden = false;
+      onFormChange();
+    });
+    stageList.appendChild(row);
+    stageAddBtn.hidden = stageList.children.length >= MAX_STAGES;
+  }
+
+  stageAddBtn.addEventListener('click', () => {
+    const last = stageList.lastElementChild;
+    const at = last ? Number(last.querySelector('.stage-at').value) + 20 : 40;
+    addStageRow(at, last ? 15 : 30);
+    onFormChange();
+  });
+
   PRESETS.forEach((pr, i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = pr.wide ? 'preset wide' : 'preset';
+    btn.className = pr.full ? 'preset full' : pr.wide ? 'preset wide' : 'preset';
     btn.textContent = pr.label;
     btn.dataset.i = String(i);
     btn.addEventListener('click', () => fillForm({ ...pr, sound: fSound.checked }));
@@ -393,6 +460,16 @@
       return invalid(fMin, 'Set a starting time above zero');
     } else if (f.handicap && !(f.base2 > 0)) {
       return invalid(fMin2, 'Set a starting time above zero');
+    }
+    if (STAGE_MODES.includes(f.mode)) {
+      const rows = [...stageList.children];
+      for (let i = 0; i < f.stages.length; i++) {
+        const { at, add } = f.stages[i];
+        const atField = rows[i].querySelector('.stage-at');
+        if (!(Number.isInteger(at) && at >= 1)) return invalid(atField, 'Enter a move number of 1 or more');
+        if (i > 0 && !(at > f.stages[i - 1].at)) return invalid(atField, 'Each time control must come after the previous one');
+        if (!(add > 0)) return invalid(rows[i].querySelector('.stage-add'), 'Add at least 1 minute');
+      }
     }
     const apply = () => {
       settings = sanitize(f);

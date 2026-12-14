@@ -51,7 +51,7 @@ test('byo-yomi: main time first, then periods', () => {
   // 10 + 30 + 12: first period used up, 18 s left in the second
   assert.deepEqual(TC.view(t, st, 0, 0, 52 * S), { ms: 18 * S, periods: 2, byo: true, out: false });
   st = TC.commit(t, st, 0, 52 * S, true);
-  assert.deepEqual(st, { rem: [0, 10 * S], periods: [2, 3] });
+  assert.deepEqual(st, { rem: [0, 10 * S], periods: [2, 3], moves: [1, 0] });
   // Waiting player in byo-yomi shows a full period.
   assert.deepEqual(TC.view(t, st, 0, 1, 1 * S), { ms: 30 * S, periods: 2, byo: true, out: false });
   // Moving within a period keeps all remaining periods.
@@ -77,6 +77,32 @@ test('handicap: each player starts with their own time', () => {
   assert.equal(TC.view(t, st, 1, 1, 20 * S).ms, 100 * S);
   st = TC.commit(t, st, 1, 20 * S, true);
   assert.deepEqual(st.rem, [300 * S, 102 * S]);
+});
+
+test('multi-stage: time is added when a player completes the set move', () => {
+  // 90 min for 40 moves, then 30 min for the rest, +30 s per move.
+  const t = { ...tc('fischer', 90 * 60, 30), stages: [{ at: 40, add: 30 * 60 * S }] };
+  let st = TC.initial(t);
+  for (let i = 0; i < 39; i++) st = TC.commit(t, st, 0, 60 * S, true);
+  assert.equal(st.moves[0], 39);
+  assert.equal(st.rem[0], (90 * 60 - 39 * 30) * S);
+  assert.deepEqual(TC.nextStage(t, st.moves[0]), { at: 40, add: 30 * 60 * S });
+  st = TC.commit(t, st, 0, 60 * S, true); // move 40
+  assert.equal(st.rem[0], (90 * 60 - 40 * 30 + 30 * 60) * S);
+  assert.equal(TC.nextStage(t, st.moves[0]), null);
+  st = TC.commit(t, st, 0, 60 * S, true); // move 41: no more stages
+  assert.equal(st.rem[0], (90 * 60 - 41 * 30 + 30 * 60) * S);
+  assert.deepEqual(st.moves, [41, 0]);
+});
+
+test('multi-stage: several stages, and no stage time on a flag', () => {
+  const t = { ...tc('fischer', 10), stages: [{ at: 1, add: 60 * S }, { at: 2, add: 30 * S }] };
+  let st = TC.commit(t, TC.initial(t), 0, 2 * S, true);
+  assert.equal(st.rem[0], 68 * S);
+  st = TC.commit(t, st, 0, 8 * S, true);
+  assert.equal(st.rem[0], 90 * S);
+  const flagged = TC.commit(t, TC.initial(t), 1, 99 * S, false);
+  assert.deepEqual(flagged.moves, [0, 0]);
 });
 
 test('flag zeroes the player and keeps the opponent', () => {
