@@ -67,12 +67,21 @@
           <h2 id="settings-title">Time control</h2>
           <div class="presets" id="presets"></div>
           <div class="fields">
+            <p class="who f-handicap">Top player</p>
             <label>Minutes
               <input type="number" id="set-min" min="0" max="600" step="1" inputmode="numeric" required>
             </label>
             <label>Seconds
               <input type="number" id="set-sec" min="0" max="59" step="1" inputmode="numeric" required>
             </label>
+            <p class="who f-handicap">Bottom player</p>
+            <label class="f-handicap">Minutes
+              <input type="number" id="set-min2" min="0" max="600" step="1" inputmode="numeric">
+            </label>
+            <label class="f-handicap">Seconds
+              <input type="number" id="set-sec2" min="0" max="59" step="1" inputmode="numeric">
+            </label>
+            <label class="check"><input type="checkbox" id="set-handicap"> Different time for each player</label>
             <label class="f-mode">Mode
               <select id="set-mode">
                 <option value="fischer">Fischer increment</option>

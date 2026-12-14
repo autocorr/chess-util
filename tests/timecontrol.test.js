@@ -70,6 +70,15 @@ test('byo-yomi with no main time starts in periods', () => {
   assert.equal(TC.view(t, st, 0, 0, 10 * S).out, true);
 });
 
+test('handicap: each player starts with their own time', () => {
+  const t = { mode: 'fischer', base: [300 * S, 120 * S], inc: 2 * S, periods: 0 };
+  let st = TC.initial(t);
+  assert.deepEqual(st.rem, [300 * S, 120 * S]);
+  assert.equal(TC.view(t, st, 1, 1, 20 * S).ms, 100 * S);
+  st = TC.commit(t, st, 1, 20 * S, true);
+  assert.deepEqual(st.rem, [300 * S, 102 * S]);
+});
+
 test('flag zeroes the player and keeps the opponent', () => {
   for (const mode of TC.MODES) {
     const t = tc(mode, 5, 1, 1);

@@ -14,7 +14,7 @@
     { label: 'Hourglass 3 min', base: 180, inc: 0, periods: 5, mode: 'hourglass', wide: true },
   ];
   const STORAGE_KEY = 'chess-utils.clock.v1';
-  const DEFAULTS = { base: 300, inc: 3, periods: 5, mode: 'fischer', sound: true };
+  const DEFAULTS = { base: 300, base2: 300, handicap: false, inc: 3, periods: 5, mode: 'fischer', sound: true };
   const LOW_TIME_MS = 10000;
   const INC_LABELS = {
     fischer: 'Increment (s)', delay: 'Delay (s)', bronstein: 'Delay (s)', byoyomi: 'Period length (s)', hourglass: '',
@@ -43,6 +43,9 @@
   const form = $('settings-form');
   const fMin = $('set-min');
   const fSec = $('set-sec');
+  const fMin2 = $('set-min2');
+  const fSec2 = $('set-sec2');
+  const fHandicap = $('set-handicap');
   const fInc = $('set-inc');
   const fIncLabel = $('set-inc-label');
   const fPeriods = $('set-periods');
@@ -74,9 +77,21 @@
     const mode = TC.MODES.includes(o.mode) ? o.mode : DEFAULTS.mode;
     let inc = int(o.inc, 0, 600, DEFAULTS.inc);
     if (mode === 'byoyomi' && inc === 0) inc = 30;
-    let base = int(o.base, 0, 36000, DEFAULTS.base);
-    if (base === 0 && mode !== 'byoyomi') base = 1;
-    return { base, inc, periods: int(o.periods, 1, 99, DEFAULTS.periods), mode, sound: o.sound !== false };
+    const baseOf = (v) => {
+      const b = int(v, 0, 36000, DEFAULTS.base);
+      return b === 0 && mode !== 'byoyomi' ? 1 : b;
+    };
+    const base = baseOf(o.base);
+    const handicap = o.handicap === true;
+    return {
+      base,
+      base2: handicap ? baseOf(o.base2) : base,
+      handicap,
+      inc,
+      periods: int(o.periods, 1, 99, DEFAULTS.periods),
+      mode,
+      sound: o.sound !== false,
+    };
   }
 
   function loadSettings() {
@@ -92,10 +107,17 @@
   }
 
   /** Settings in the ms units TimeControl uses. */
-  const tc = () => ({ mode: settings.mode, base: settings.base * 1000, inc: settings.inc * 1000, periods: settings.periods });
+  const tc = () => ({
+    mode: settings.mode,
+    base: [settings.base * 1000, settings.base2 * 1000],
+    inc: settings.inc * 1000,
+    periods: settings.periods,
+  });
 
-  function formatControl({ base, inc, periods, mode }) {
-    const b = base % 60 === 0 ? String(base / 60) : `${Math.floor(base / 60)}:${String(base % 60).padStart(2, '0')}`;
+  const formatMinutes = (sec) => (sec % 60 === 0 ? String(sec / 60) : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
+
+  function formatControl({ base, base2, handicap, inc, periods, mode }) {
+    const b = handicap && base2 !== base ? `${formatMinutes(base)} vs ${formatMinutes(base2)}` : formatMinutes(base);
     switch (mode) {
       case 'byoyomi': return `${b} + ${periods}×${inc}s`;
       case 'hourglass': return `${b} hourglass`;
@@ -291,6 +313,8 @@
   function readForm() {
     return {
       base: Number(fMin.value) * 60 + Number(fSec.value),
+      base2: Number(fMin2.value) * 60 + Number(fSec2.value),
+      handicap: fHandicap.checked,
       inc: Number(fInc.value),
       periods: Number(fPeriods.value),
       mode: fMode.value,
@@ -299,8 +323,12 @@
   }
 
   function fillForm(o) {
+    const base2 = o.handicap ? o.base2 : o.base;
     fMin.value = Math.floor(o.base / 60);
     fSec.value = o.base % 60;
+    fMin2.value = Math.floor(base2 / 60);
+    fSec2.value = base2 % 60;
+    fHandicap.checked = o.handicap === true;
     fInc.value = o.inc;
     fPeriods.value = o.periods;
     fMode.value = o.mode;
@@ -311,11 +339,12 @@
   function onFormChange() {
     const f = readForm();
     form.dataset.mode = f.mode;
+    form.dataset.handicap = f.handicap ? '1' : '0';
     fIncLabel.textContent = INC_LABELS[f.mode];
     $('mode-help').textContent = MODE_HELP[f.mode];
     for (const btn of presetsEl.children) {
       const pr = PRESETS[Number(btn.dataset.i)];
-      const on = pr.mode === f.mode && pr.base === f.base &&
+      const on = !f.handicap && pr.mode === f.mode && pr.base === f.base &&
         (f.mode === 'hourglass' || pr.inc === f.inc) &&
         (f.mode !== 'byoyomi' || pr.periods === f.periods);
       btn.classList.toggle('selected', on);
@@ -331,7 +360,15 @@
     btn.addEventListener('click', () => fillForm({ ...pr, sound: fSound.checked }));
     presetsEl.appendChild(btn);
   });
-  [fMin, fSec, fInc, fPeriods, fMode].forEach((el) => el.addEventListener('input', onFormChange));
+  [fMin, fSec, fMin2, fSec2, fHandicap, fInc, fPeriods, fMode].forEach((el) => el.addEventListener('input', onFormChange));
+  // Turning handicap on starts the bottom player from the top player's time.
+  fHandicap.addEventListener('change', () => {
+    if (fHandicap.checked) {
+      fMin2.value = fMin.value;
+      fSec2.value = fSec.value;
+    }
+    onFormChange();
+  });
 
   function openSettings() {
     pause();
@@ -354,6 +391,8 @@
       if (!(f.periods >= 1)) return invalid(fPeriods, 'Set at least one period');
     } else if (!(f.base > 0)) {
       return invalid(fMin, 'Set a starting time above zero');
+    } else if (f.handicap && !(f.base2 > 0)) {
+      return invalid(fMin2, 'Set a starting time above zero');
     }
     const apply = () => {
       settings = sanitize(f);

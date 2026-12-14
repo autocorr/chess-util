@@ -260,6 +260,8 @@ dialog h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
   color: var(--muted);
 }
 .fields .f-mode, .mode-help { grid-column: 1 / -1; }
+.fields .who { grid-column: 1 / -1; margin: 0.2rem 0 -0.4rem; font-weight: 700; }
+#settings-form:not([data-handicap="1"]) .f-handicap { display: none; }
 .mode-help { margin: 0; font-size: 0.85rem; line-height: 1.4; color: var(--muted); }
 #settings-form:not([data-mode="byoyomi"]) .f-periods,
 #settings-form[data-mode="hourglass"] .f-inc { display: none; }

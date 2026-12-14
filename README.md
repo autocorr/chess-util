@@ -9,6 +9,7 @@ A small, dependency-free static web app with three utilities for the chess table
    - Fischer increment, simple (US) delay, Bronstein delay, byo-yomi (main time, then
      a number of fixed-length periods) and hourglass (time you use goes to your opponent).
    - Presets from 1+0 to 90+30, plus byo-yomi and hourglass presets, or a custom time.
+   - Handicap games: an optional different starting time for each player.
      Settings are saved in `localStorage`.
    - Move counters, tenths of a second under 10 s, a sound and vibration on flag fall,
      pause/resume, full screen, and the Screen Wake Lock API to keep the display on.

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Pure time-control rules shared by the clock UI and the unit tests.
 //
-// A time control `tc` is { mode, base, inc, periods } with base and inc in ms:
+// A time control `tc` is { mode, base, inc, periods } with base and inc in ms.
+// base is either one number for both players or [top, bottom] for handicap games.
+// Modes:
 //   fischer    inc is added after each move
 //   delay      the clock waits inc before counting down each turn (US simple delay)
 //   bronstein  after each move, the time used is given back, up to inc
@@ -15,7 +17,8 @@
 
   /** New per-player state for a time control. */
   function initial(tc) {
-    return { rem: [tc.base, tc.base], periods: [tc.periods, tc.periods] };
+    const base = Array.isArray(tc.base) ? tc.base : [tc.base, tc.base];
+    return { rem: [base[0], base[1]], periods: [tc.periods, tc.periods] };
   }
 
   /**
