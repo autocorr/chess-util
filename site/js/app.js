@@ -96,4 +96,30 @@
 
   window.addEventListener('hashchange', route);
   route();
+
+  // ---------- offline & install ----------
+
+  // The service worker caches the app so it works offline (needs HTTPS or localhost).
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    try {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    } catch { /* blocked, e.g. in a sandboxed frame */ }
+  }
+
+  // Chromium-based browsers offer an install prompt; Firefox installs from its menu.
+  const installBtn = $('btn-install');
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => null);
+    installPrompt = null;
+    installBtn.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => { installBtn.hidden = true; });
 })();

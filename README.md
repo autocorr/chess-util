@@ -23,6 +23,20 @@ A small, dependency-free static web app with three utilities for the chess table
 
 Everything is plain HTML, CSS and JavaScript in [`site/`](site/). There is no build step and no external libraries.
 
+## Install and offline use
+
+The site is an installable web app. A service worker ([`site/sw.js`](site/sw.js)) keeps a copy of
+every file, so after the first visit it works offline and in airplane mode. Settings are kept
+in `localStorage`.
+
+- **Firefox for Android:** open the site, then menu (⋮) → **Add app to Home screen**.
+- **Chrome / Edge:** use the **Install app** link at the bottom of the page, or the browser menu.
+- **Safari on iOS:** Share → **Add to Home Screen**.
+
+Updates download in the background: after a new deploy, the first launch still shows the
+previous version and the next launch shows the new one. When you add or rename a file in
+`site/`, add it to `FILES` in `sw.js` and bump `CACHE` (a unit test checks the list).
+
 ## Run locally
 
 ```sh
@@ -34,7 +48,7 @@ Opening `site/index.html` directly from disk also works.
 
 ## Tests
 
-The Chess960, time-control and random-number logic have unit tests that use Node's built-in test runner (Node 18+, no packages):
+The Chess960, time-control and random-number logic, and the service worker's file list, have unit tests that use Node's built-in test runner (Node 18+, no packages):
 
 ```sh
 node --test tests/*.test.js

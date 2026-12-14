@@ -1,0 +1,22 @@
+{
+  "name": "Chess Clock & Chess960",
+  "short_name": "Chess Clock",
+  "description": "Chess clock, Chess960 starting positions and random numbers. Works offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17181c",
+  "theme_color": "#17181c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Clock", "url": "./#clock" },
+    { "name": "Chess960", "url": "./#960" },
+    { "name": "Random", "url": "./#random" }
+  ]
+}
