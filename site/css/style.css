@@ -347,6 +347,41 @@ dialog h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
   color: var(--text);
   width: 100%;
 }
+/* Number fields with up/down arrows (see addStepper in clock.js). */
+.stepper { position: relative; display: block; }
+.fields .stepper input[type="number"] {
+  padding-block: 0.7rem;
+  padding-right: 2.8rem;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper .step {
+  position: absolute;
+  right: 1px;
+  width: 2.5rem;
+  height: calc(50% - 1px);
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.stepper .step.up { top: 1px; border-radius: 0 7px 0 0; }
+.stepper .step.down { bottom: 1px; border-radius: 0 0 7px 0; border-top: 1px solid var(--border); }
+.stepper .step:active { background: var(--accent); color: #fff; }
+.stepper .step svg {
+  width: 16px; height: 16px;
+  fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+}
 .fields input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
 
 .hint { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }

@@ -398,6 +398,43 @@
     }
   }
 
+  // Up/down arrows for number fields (mobile browsers show none). Hold to repeat.
+  function addStepper(input) {
+    const name = (input.labels[0] ? input.labels[0].textContent : '').trim().toLowerCase();
+    const wrap = document.createElement('span');
+    wrap.className = 'stepper';
+    input.replaceWith(wrap);
+    wrap.append(input);
+    const step = (dir) => {
+      try {
+        if (dir > 0) input.stepUp(); else input.stepDown();
+      } catch { return; } // value outside min/max or not a number
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    for (const [dir, verb, path] of [[1, 'Increase', 'M6 15l6-6 6 6'], [-1, 'Decrease', 'M6 9l6 6 6-6']]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.tabIndex = -1; // the field itself takes arrow keys
+      btn.className = dir > 0 ? 'step up' : 'step down';
+      btn.setAttribute('aria-label', `${verb} ${name}`);
+      btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+      let timer = 0;
+      const stop = () => { clearTimeout(timer); timer = 0; };
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault(); // keep the on-screen keyboard closed
+        stop();
+        step(dir);
+        const repeat = (delay) => { timer = setTimeout(() => { step(dir); repeat(70); }, delay); };
+        repeat(400);
+      });
+      for (const type of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(type, stop);
+      btn.addEventListener('click', (e) => { if (e.detail === 0) step(dir); }); // assistive-tech activation
+      wrap.append(btn);
+    }
+  }
+  [fMin, fSec, fMin2, fSec2, fInc, fPeriods].forEach(addStepper);
+
   function addStageRow(at, addMin) {
     const row = document.createElement('div');
     row.className = 'stage-row';
@@ -407,6 +444,7 @@
       <button type="button" class="btn square stage-del" aria-label="Remove this time control">×</button>`;
     row.querySelector('.stage-at').value = at;
     row.querySelector('.stage-add').value = addMin;
+    row.querySelectorAll('input').forEach(addStepper);
     row.querySelectorAll('input').forEach((el) => el.addEventListener('input', onFormChange));
     row.querySelector('.stage-del').addEventListener('click', () => {
       row.remove();
