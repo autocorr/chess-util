@@ -443,16 +443,19 @@
     dialog.showModal();
   }
 
+  // The form is novalidate (hidden fields must not block it), so the checks are here.
   function invalid(field, message) {
     field.setCustomValidity(message);
     field.reportValidity();
-    field.setCustomValidity('');
+    field.addEventListener('input', () => field.setCustomValidity(''), { once: true });
   }
 
   form.addEventListener('submit', (e) => {
     if (!e.submitter || e.submitter.value !== 'apply') return;
     e.preventDefault();
     const f = readForm();
+    if (!(f.base >= 0) || !(f.base2 >= 0)) return invalid(fMin, 'Enter the time in whole minutes and seconds');
+    if (f.mode !== 'hourglass' && !(f.inc >= 0)) return invalid(fInc, 'Enter zero or more seconds');
     if (f.mode === 'byoyomi') {
       if (!(f.inc > 0)) return invalid(fInc, 'Set a period length above zero');
       if (!(f.periods >= 1)) return invalid(fPeriods, 'Set at least one period');
