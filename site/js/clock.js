@@ -572,19 +572,38 @@
     reset();
   }
 
-  const fsSupported = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
-  if (!fsSupported) fullscreenBtn.hidden = true;
+  // Full screen: the real thing where the browser allows it, and a "focus" layout
+  // (no tab bar) either way, so the button also works where full screen is
+  // blocked, e.g. in an embedded frame.
+  const root = document.documentElement;
+  const fsSupported = !!(root.requestFullscreen && document.fullscreenEnabled);
+  let realFs = false; // focus mode was entered with real full screen
+  function setFocus(on) {
+    root.classList.toggle('clock-focus', on);
+    fullscreenBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+    fullscreenBtn.title = on ? 'Exit full screen' : 'Full screen';
+  }
   onButton(fullscreenBtn, () => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    if (root.classList.contains('clock-focus')) {
+      setFocus(false);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      return;
+    }
+    setFocus(true);
+    if (fsSupported) {
+      root.requestFullscreen({ navigationUI: 'hide' }).then(() => { realFs = true; }, () => {});
+    }
   });
   document.addEventListener('fullscreenchange', () => {
-    fullscreenBtn.setAttribute('aria-label', document.fullscreenElement ? 'Exit full screen' : 'Full screen');
+    // Leaving full screen with the back gesture or Esc also leaves focus mode.
+    if (!document.fullscreenElement && realFs) { realFs = false; setFocus(false); }
   });
+  window.addEventListener('hashchange', () => setFocus(false));
 
   const clockVisible = () => !$('view-clock').hidden;
   document.addEventListener('keydown', (e) => {
     if (!clockVisible() || anyDialogOpen() || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && root.classList.contains('clock-focus')) { setFocus(false); return; }
     if (e.target.closest('input, select, textarea, .controls button')) return;
     if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault();
