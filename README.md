@@ -25,6 +25,9 @@ A small, dependency-free static web app with three utilities for the chess table
    with no repeats), plus quick coin flip, d6, d20 and 1–100 buttons, and a history of
    recent results. It uses the platform CSPRNG with rejection sampling, so results are unbiased.
 
+The theme follows the system's light or dark setting by default. The button at the top right
+switches between automatic, light and dark, and the choice is remembered.
+
 Everything is plain HTML, CSS and JavaScript in [`site/`](site/). There is no build step and no external libraries.
 
 ## Install and offline use

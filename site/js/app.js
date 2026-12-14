@@ -97,6 +97,42 @@
   window.addEventListener('hashchange', route);
   route();
 
+  // ---------- theme ----------
+
+  // "auto" follows the system (or an embedding viewer's data-theme); "light" and
+  // "dark" are the person's own choice, kept in localStorage.
+  const THEME_KEY = 'chess-utils.theme';
+  const THEMES = ['auto', 'light', 'dark'];
+  const THEME_NAMES = { auto: 'Automatic', light: 'Light', dark: 'Dark' };
+  const BAR_COLORS = { light: '#ffffff', dark: '#23252b' };
+  const themeBtn = $('btn-theme');
+  const themeMetas = [...document.querySelectorAll('meta[name="theme-color"]')];
+
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    if (theme === 'auto') delete root.dataset.appTheme;
+    else root.dataset.appTheme = theme;
+    try {
+      if (theme === 'auto') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, theme);
+    } catch { /* storage unavailable */ }
+    // Colour the browser's own bar to match: per system scheme, or fixed when chosen.
+    for (const meta of themeMetas) {
+      const scheme = meta.media.includes('light') ? 'light' : 'dark';
+      meta.content = BAR_COLORS[theme === 'auto' ? scheme : theme];
+    }
+    const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    themeBtn.dataset.theme = theme;
+    themeBtn.setAttribute('aria-label', `Theme: ${THEME_NAMES[theme]}. Switch to ${THEME_NAMES[next]}`);
+    themeBtn.title = `Theme: ${THEME_NAMES[theme]}`;
+  }
+
+  themeBtn.addEventListener('click', () => {
+    const current = document.documentElement.dataset.appTheme || 'auto';
+    applyTheme(THEMES[(THEMES.indexOf(current) + 1) % THEMES.length]);
+  });
+  applyTheme(document.documentElement.dataset.appTheme || 'auto');
+
   // ---------- offline & install ----------
 
   // The service worker caches the app so it works offline (needs HTTPS or localhost).
