@@ -55,6 +55,7 @@
   const fMode = $('set-mode');
   const fSound = $('set-sound');
   const presetsEl = $('presets');
+  const modeHelpEl = $('mode-help');
   const stageList = $('stage-list');
   const stageAddBtn = $('stage-add');
 
@@ -124,13 +125,14 @@
   }
 
   /** Settings in the ms units TimeControl uses. */
-  const tc = () => ({
-    mode: settings.mode,
-    base: [settings.base * 1000, settings.base2 * 1000],
-    inc: settings.inc * 1000,
-    periods: settings.periods,
-    stages: STAGE_MODES.includes(settings.mode) ? settings.stages.map((sg) => ({ at: sg.at, add: sg.add * 1000 })) : [],
+  const toTimeControl = (o) => ({
+    mode: o.mode,
+    base: [o.base * 1000, o.base2 * 1000],
+    inc: o.inc * 1000,
+    periods: o.periods,
+    stages: STAGE_MODES.includes(o.mode) ? o.stages.map((sg) => ({ at: sg.at, add: sg.add * 1000 })) : [],
   });
+  let tc = toTimeControl(settings); // recomputed whenever settings change
 
   const formatMinutes = (sec) => (sec % 60 === 0 ? String(sec / 60) : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
 
@@ -164,7 +166,7 @@
     return s.turnElapsed + (isRunning() ? now() - s.segStart : 0);
   }
 
-  const viewOf = (p) => TC.view(tc(), s.st, p, s.active, turnElapsedNow());
+  const viewOf = (p) => TC.view(tc, s.st, p, s.active, turnElapsedNow());
 
   function startTurn(p) {
     s.active = p;
@@ -183,7 +185,7 @@
     }
     if (s.paused || p !== s.active) return;
     if (viewOf(p).out) { flag(p); return; }
-    s.st = TC.commit(tc(), s.st, p, turnElapsedNow(), true);
+    s.st = TC.commit(tc, s.st, p, turnElapsedNow(), true);
     startTurn(1 - p);
     beep(660, 0.05, 0.12);
     afterStateChange();
@@ -204,7 +206,7 @@
   }
 
   function flag(p) {
-    s.st = TC.commit(tc(), s.st, p, turnElapsedNow(), false);
+    s.st = TC.commit(tc, s.st, p, turnElapsedNow(), false);
     s.flagged = p;
     s.active = null;
     beep(880, 0.25, 0.3, 0);
@@ -215,7 +217,7 @@
   }
 
   function reset() {
-    s.st = TC.initial(tc());
+    s.st = TC.initial(tc);
     s.active = null;
     s.paused = false;
     s.flagged = null;
@@ -265,7 +267,7 @@
       const left = settings.inc * 1000 - turnElapsedNow();
       if (left > 0) parts.push(`Delay ${(left / 1000).toFixed(1)}`);
     }
-    const next = TC.nextStage(tc(), s.st.moves[p]);
+    const next = TC.nextStage(tc, s.st.moves[p]);
     if (next) {
       const n = next.at - s.st.moves[p];
       parts.push(`${n} ${n === 1 ? 'move' : 'moves'} to +${formatMinutes(next.add / 1000)} min`);
@@ -314,26 +316,30 @@
     } catch { /* audio unavailable */ }
   }
 
+  // Keep the screen on for the whole game (running or paused) while the page is visible.
   let wakeLock = null;
-  let wakeLockPending = false;
+  let wakeLockBusy = false;
+  const wantWakeLock = () => isStarted() && s.flagged === null && document.visibilityState === 'visible';
   async function updateWakeLock() {
-    if (!('wakeLock' in navigator) || wakeLockPending) return;
-    // Keep the screen on for the whole game, not only while running.
-    const want = isStarted() && s.flagged === null && document.visibilityState === 'visible';
-    wakeLockPending = true;
+    if (!('wakeLock' in navigator) || wakeLockBusy) return;
+    wakeLockBusy = true;
     try {
-      if (want && !wakeLock) {
-        wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => { wakeLock = null; });
-      } else if (!want && wakeLock) {
-        const lock = wakeLock;
-        wakeLock = null;
-        await lock.release();
+      // Loop so that a change made while a request was in flight is not lost.
+      while (wantWakeLock() !== (wakeLock !== null)) {
+        if (wakeLock === null) {
+          const lock = await navigator.wakeLock.request('screen');
+          lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+          wakeLock = lock;
+        } else {
+          const lock = wakeLock;
+          wakeLock = null;
+          await lock.release();
+        }
       }
     } catch {
-      wakeLock = null;
+      wakeLock = null; // refused (e.g. battery saver or a sandboxed frame)
     } finally {
-      wakeLockPending = false;
+      wakeLockBusy = false;
     }
   }
   document.addEventListener('visibilitychange', () => {
@@ -381,7 +387,7 @@
     form.dataset.mode = f.mode;
     form.dataset.handicap = f.handicap ? '1' : '0';
     fIncLabel.textContent = INC_LABELS[f.mode];
-    $('mode-help').textContent = MODE_HELP[f.mode];
+    modeHelpEl.textContent = MODE_HELP[f.mode];
     for (const btn of presetsEl.children) {
       const pr = PRESETS[Number(btn.dataset.i)];
       const on = !f.handicap && pr.mode === f.mode && pr.base === f.base &&
@@ -476,6 +482,7 @@
     }
     const apply = () => {
       settings = sanitize(f);
+      tc = toTimeControl(settings);
       saveSettings();
       reset();
       dialog.close('apply');

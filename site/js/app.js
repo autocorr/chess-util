@@ -129,8 +129,8 @@
   }
 
   themeBtn.addEventListener('click', () => {
-    const current = document.documentElement.dataset.appTheme || 'auto';
-    applyTheme(THEMES[(THEMES.indexOf(current) + 1) % THEMES.length]);
+    const theme = document.documentElement.dataset.appTheme || 'auto';
+    applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]);
   });
   applyTheme(document.documentElement.dataset.appTheme || 'auto');
 

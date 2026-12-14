@@ -76,7 +76,7 @@
     let values;
     try {
       values = RandomGen.randomInts(min, max, count, unique);
-    } catch (err) {
+    } catch {
       errorEl.textContent = `There are only ${max - min + 1} different numbers from ${min} to ${max}.`;
       return;
     }
