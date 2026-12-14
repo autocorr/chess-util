@@ -49,7 +49,8 @@ self.addEventListener('fetch', (event) => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(req, { ignoreSearch: true });
     // 'no-cache' revalidates with the server instead of trusting the HTTP cache.
-    const network = fetch(req, { cache: 'no-cache' })
+    // Fetch by URL: a navigation request can't be re-fetched with options in Chromium.
+    const network = fetch(req.url, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) cache.put(req, res.clone());
         return res;
