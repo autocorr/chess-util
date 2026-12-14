@@ -142,6 +142,7 @@ body[data-view="clock"] .footer { display: none; }
 
 .player.active { background: var(--accent); color: #fff; }
 .player.active.low { background: var(--warn); }
+.player.byo .info { font-weight: 800; opacity: 1; }
 .player.flagged { background: var(--danger); color: #fff; }
 .player.flagged .flag-note { display: inline; }
 .clock.is-paused .player.active {
@@ -232,6 +233,7 @@ dialog h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
   cursor: pointer;
   touch-action: manipulation;
 }
+.preset.wide { grid-column: span 2; font-size: 0.9rem; }
 .preset.selected { background: var(--accent); border-color: var(--accent-hi); color: #fff; }
 
 .fields {
@@ -246,6 +248,10 @@ dialog h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
   font-size: 0.85rem;
   color: var(--muted);
 }
+.fields .f-mode, .mode-help { grid-column: 1 / -1; }
+.mode-help { margin: 0; font-size: 0.85rem; line-height: 1.4; color: var(--muted); }
+#settings-form:not([data-mode="byoyomi"]) .f-periods,
+#settings-form[data-mode="hourglass"] .f-inc { display: none; }
 .fields label.check {
   flex-direction: row;
   align-items: center;

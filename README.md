@@ -6,8 +6,10 @@ A small, dependency-free static web app with two chess utilities:
    The top half is rotated to face the opponent.
    - Tap **your own side** after moving to start your opponent's clock.
      Before the game starts, tapping a side starts the *other* player's clock.
-   - Fischer increment, simple (US) delay and Bronstein delay.
-   - Presets from 1+0 to 90+30, or a custom time. Settings are saved in `localStorage`.
+   - Fischer increment, simple (US) delay, Bronstein delay, byo-yomi (main time, then
+     a number of fixed-length periods) and hourglass (time you use goes to your opponent).
+   - Presets from 1+0 to 90+30, plus byo-yomi and hourglass presets, or a custom time.
+     Settings are saved in `localStorage`.
    - Move counters, tenths of a second under 10 s, a sound and vibration on flag fall,
      pause/resume, full screen, and the Screen Wake Lock API to keep the display on.
    - Keyboard: <kbd>Space</kbd>/<kbd>Enter</kbd> switch, <kbd>P</kbd> pause, <kbd>R</kbd> reset.
@@ -28,7 +30,7 @@ Opening `site/index.html` directly from disk also works.
 
 ## Tests
 
-The Chess960 logic has unit tests that use Node's built-in test runner (Node 18+, no packages):
+The Chess960 and time-control logic have unit tests that use Node's built-in test runner (Node 18+, no packages):
 
 ```sh
 node --test tests/*.test.js

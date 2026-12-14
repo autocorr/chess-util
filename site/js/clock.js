@@ -1,24 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Two-player chess clock with Fischer increment, simple delay and Bronstein delay.
+// Two-player chess clock: Fischer increment, simple delay, Bronstein delay,
+// byo-yomi and hourglass. The timing rules live in timecontrol.js.
 (function () {
   'use strict';
 
-  const PRESETS = [ // [minutes, increment seconds]
-    [1, 0], [2, 1], [3, 0], [3, 2],
-    [5, 0], [5, 3], [10, 0], [10, 5],
-    [15, 10], [30, 0], [30, 20], [90, 30],
+  const TC = window.TimeControl;
+  const PRESETS = [
+    ...[[1, 0], [2, 1], [3, 0], [3, 2], [5, 0], [5, 3], [10, 0], [10, 5], [15, 10], [30, 0], [30, 20], [90, 30]]
+      .map(([min, inc]) => ({ label: `${min} + ${inc}`, base: min * 60, inc, periods: 5, mode: 'fischer' })),
+    { label: 'Byo-yomi 10 + 5×30s', base: 600, inc: 30, periods: 5, mode: 'byoyomi', wide: true },
+    { label: 'Byo-yomi 30 + 3×60s', base: 1800, inc: 60, periods: 3, mode: 'byoyomi', wide: true },
+    { label: 'Hourglass 1 min', base: 60, inc: 0, periods: 5, mode: 'hourglass', wide: true },
+    { label: 'Hourglass 3 min', base: 180, inc: 0, periods: 5, mode: 'hourglass', wide: true },
   ];
-  const MODES = ['fischer', 'delay', 'bronstein'];
   const STORAGE_KEY = 'chess-utils.clock.v1';
-  const DEFAULTS = { base: 300, inc: 3, mode: 'fischer', sound: true };
+  const DEFAULTS = { base: 300, inc: 3, periods: 5, mode: 'fischer', sound: true };
   const LOW_TIME_MS = 10000;
+  const INC_LABELS = {
+    fischer: 'Increment (s)', delay: 'Delay (s)', bronstein: 'Delay (s)', byoyomi: 'Period length (s)', hourglass: '',
+  };
+
+  const MODE_HELP = {
+    fischer: 'The increment is added to your clock after each move.',
+    delay: 'Each turn, your clock waits for the delay before it starts counting down.',
+    bronstein: 'After each move you get back the time you used, up to the delay.',
+    byoyomi: 'After the main time, each move must be made within one period. A period that runs out is used up; when none are left, you lose on time.',
+    hourglass: 'The time you use is added to your opponent\'s clock.',
+  };
 
   const $ = (id) => document.getElementById(id);
   const clockEl = $('clock');
   const panels = [$('player-0'), $('player-1')];
   const timeEls = [$('time-0'), $('time-1')];
   const movesEls = [$('moves-0'), $('moves-1')];
-  const delayEls = [$('delay-0'), $('delay-1')];
+  const infoEls = [$('info-0'), $('info-1')];
   const pauseBtn = $('btn-pause');
   const resetBtn = $('btn-reset');
   const settingsBtn = $('btn-settings');
@@ -29,6 +44,8 @@
   const fMin = $('set-min');
   const fSec = $('set-sec');
   const fInc = $('set-inc');
+  const fIncLabel = $('set-inc-label');
+  const fPeriods = $('set-periods');
   const fMode = $('set-mode');
   const fSound = $('set-sound');
   const presetsEl = $('presets');
@@ -37,12 +54,11 @@
 
   // Game state. Players: 0 = top, 1 = bottom.
   const s = {
-    remaining: [0, 0], // ms, valid for the non-active player (and active at turn start)
+    st: null, // TimeControl state: main time and byo-yomi periods at the start of the turn
     moves: [0, 0],
     active: null, // whose clock is running (null before the first tap)
     paused: false,
     flagged: null, // player who ran out of time
-    turnStartRemaining: 0,
     turnElapsed: 0, // ms accumulated in previous running segments of this turn
     segStart: 0, // performance.now() when the current segment started
   };
@@ -55,12 +71,12 @@
       const n = Math.round(Number(v));
       return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
     };
-    return {
-      base: int(o.base, 1, 36000, DEFAULTS.base),
-      inc: int(o.inc, 0, 600, DEFAULTS.inc),
-      mode: MODES.includes(o.mode) ? o.mode : DEFAULTS.mode,
-      sound: o.sound !== false,
-    };
+    const mode = TC.MODES.includes(o.mode) ? o.mode : DEFAULTS.mode;
+    let inc = int(o.inc, 0, 600, DEFAULTS.inc);
+    if (mode === 'byoyomi' && inc === 0) inc = 30;
+    let base = int(o.base, 0, 36000, DEFAULTS.base);
+    if (base === 0 && mode !== 'byoyomi') base = 1;
+    return { base, inc, periods: int(o.periods, 1, 99, DEFAULTS.periods), mode, sound: o.sound !== false };
   }
 
   function loadSettings() {
@@ -75,10 +91,16 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch { /* private mode */ }
   }
 
-  function formatControl(base, inc, mode) {
+  /** Settings in the ms units TimeControl uses. */
+  const tc = () => ({ mode: settings.mode, base: settings.base * 1000, inc: settings.inc * 1000, periods: settings.periods });
+
+  function formatControl({ base, inc, periods, mode }) {
     const b = base % 60 === 0 ? String(base / 60) : `${Math.floor(base / 60)}:${String(base % 60).padStart(2, '0')}`;
-    if (inc === 0) return `${b} + 0`;
-    return `${b} ${{ fischer: '+', delay: 'd', bronstein: 'b' }[mode]} ${inc}`;
+    switch (mode) {
+      case 'byoyomi': return `${b} + ${periods}×${inc}s`;
+      case 'hourglass': return `${b} hourglass`;
+      default: return inc === 0 ? `${b} + 0` : `${b} ${{ fischer: '+', delay: 'd', bronstein: 'b' }[mode]} ${inc}`;
+    }
   }
 
   // ---------- timing ----------
@@ -91,16 +113,10 @@
     return s.turnElapsed + (isRunning() ? now() - s.segStart : 0);
   }
 
-  function remainingOf(p) {
-    if (p !== s.active || s.flagged !== null) return s.remaining[p];
-    const e = turnElapsedNow();
-    const used = settings.mode === 'delay' ? Math.max(0, e - settings.inc * 1000) : e;
-    return s.turnStartRemaining - used;
-  }
+  const viewOf = (p) => TC.view(tc(), s.st, p, s.active, turnElapsedNow());
 
   function startTurn(p) {
     s.active = p;
-    s.turnStartRemaining = s.remaining[p];
     s.turnElapsed = 0;
     s.segStart = now();
     s.paused = false;
@@ -115,13 +131,8 @@
       return;
     }
     if (s.paused || p !== s.active) return;
-    const elapsed = turnElapsedNow();
-    let r = remainingOf(p);
-    if (r <= 0) { flag(p); return; }
-    const incMs = settings.inc * 1000;
-    if (settings.mode === 'fischer') r += incMs;
-    else if (settings.mode === 'bronstein') r += Math.min(elapsed, incMs);
-    s.remaining[p] = r;
+    if (viewOf(p).out) { flag(p); return; }
+    s.st = TC.commit(tc(), s.st, p, turnElapsedNow(), true);
     s.moves[p] += 1;
     startTurn(1 - p);
     beep(660, 0.05, 0.12);
@@ -143,7 +154,7 @@
   }
 
   function flag(p) {
-    s.remaining[p] = 0;
+    s.st = TC.commit(tc(), s.st, p, turnElapsedNow(), false);
     s.flagged = p;
     s.active = null;
     beep(880, 0.25, 0.3, 0);
@@ -154,8 +165,7 @@
   }
 
   function reset() {
-    const ms = settings.base * 1000;
-    s.remaining = [ms, ms];
+    s.st = TC.initial(tc());
     s.moves = [0, 0];
     s.active = null;
     s.paused = false;
@@ -166,7 +176,7 @@
   function tick() {
     rafId = 0;
     if (!isRunning()) return;
-    if (remainingOf(s.active) <= 0) { flag(s.active); return; }
+    if (viewOf(s.active).out) { flag(s.active); return; }
     render();
     rafId = requestAnimationFrame(tick);
   }
@@ -196,28 +206,36 @@
     if (el.textContent !== text) el.textContent = text;
   }
 
+  function infoText(p, v) {
+    if (p === s.flagged) return '';
+    if (settings.mode === 'byoyomi') {
+      return v.byo ? `Byo-yomi · ${v.periods} left` : `then ${v.periods}×${settings.inc}s`;
+    }
+    if (settings.mode === 'delay' && p === s.active && settings.inc > 0) {
+      const left = settings.inc * 1000 - turnElapsedNow();
+      if (left > 0) return `Delay ${(left / 1000).toFixed(1)}`;
+    }
+    return '';
+  }
+
   function render() {
     const started = isStarted();
     for (const p of [0, 1]) {
-      const ms = remainingOf(p);
-      setText(timeEls[p], formatTime(ms));
+      const v = viewOf(p);
+      setText(timeEls[p], formatTime(v.ms));
       setText(movesEls[p], `Moves: ${s.moves[p]}`);
-      let delayText = '';
-      if (p === s.active && settings.mode === 'delay' && settings.inc > 0) {
-        const left = settings.inc * 1000 - turnElapsedNow();
-        if (left > 0) delayText = `Delay ${(left / 1000).toFixed(1)}`;
-      }
-      setText(delayEls[p], delayText);
+      setText(infoEls[p], infoText(p, v));
       panels[p].classList.toggle('active', p === s.active);
       panels[p].classList.toggle('flagged', p === s.flagged);
-      panels[p].classList.toggle('low', started && ms < LOW_TIME_MS && p !== s.flagged);
+      panels[p].classList.toggle('byo', v.byo && p !== s.flagged);
+      panels[p].classList.toggle('low', started && v.ms < LOW_TIME_MS && p !== s.flagged);
     }
     clockEl.classList.toggle('is-paused', s.paused);
     document.body.classList.toggle('clock-running', isRunning());
     pauseBtn.disabled = s.active === null;
     pauseBtn.classList.toggle('show-play', s.paused);
     pauseBtn.setAttribute('aria-label', s.paused ? 'Resume' : 'Pause');
-    setText(formatEl, formatControl(settings.base, settings.inc, settings.mode));
+    setText(formatEl, formatControl(settings));
   }
 
   // ---------- sound & screen ----------
@@ -270,66 +288,83 @@
 
   // ---------- settings dialog ----------
 
-  function fillForm(base, inc, mode, sound) {
-    fMin.value = Math.floor(base / 60);
-    fSec.value = base % 60;
-    fInc.value = inc;
-    fMode.value = mode;
-    fSound.checked = sound;
-    highlightPreset();
+  function readForm() {
+    return {
+      base: Number(fMin.value) * 60 + Number(fSec.value),
+      inc: Number(fInc.value),
+      periods: Number(fPeriods.value),
+      mode: fMode.value,
+      sound: fSound.checked,
+    };
   }
 
-  function highlightPreset() {
-    const base = Number(fMin.value) * 60 + Number(fSec.value);
+  function fillForm(o) {
+    fMin.value = Math.floor(o.base / 60);
+    fSec.value = o.base % 60;
+    fInc.value = o.inc;
+    fPeriods.value = o.periods;
+    fMode.value = o.mode;
+    fSound.checked = o.sound;
+    onFormChange();
+  }
+
+  function onFormChange() {
+    const f = readForm();
+    form.dataset.mode = f.mode;
+    fIncLabel.textContent = INC_LABELS[f.mode];
+    $('mode-help').textContent = MODE_HELP[f.mode];
     for (const btn of presetsEl.children) {
-      const on = Number(btn.dataset.base) === base && Number(btn.dataset.inc) === Number(fInc.value) &&
-        (fMode.value === 'fischer' || Number(fInc.value) === 0);
+      const pr = PRESETS[Number(btn.dataset.i)];
+      const on = pr.mode === f.mode && pr.base === f.base &&
+        (f.mode === 'hourglass' || pr.inc === f.inc) &&
+        (f.mode !== 'byoyomi' || pr.periods === f.periods);
       btn.classList.toggle('selected', on);
     }
   }
 
-  for (const [min, inc] of PRESETS) {
+  PRESETS.forEach((pr, i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'preset';
-    btn.textContent = `${min} + ${inc}`;
-    btn.dataset.base = String(min * 60);
-    btn.dataset.inc = String(inc);
-    btn.addEventListener('click', () => {
-      fillForm(min * 60, inc, 'fischer', fSound.checked);
-    });
+    btn.className = pr.wide ? 'preset wide' : 'preset';
+    btn.textContent = pr.label;
+    btn.dataset.i = String(i);
+    btn.addEventListener('click', () => fillForm({ ...pr, sound: fSound.checked }));
     presetsEl.appendChild(btn);
-  }
-  [fMin, fSec, fInc, fMode].forEach((el) => el.addEventListener('input', highlightPreset));
+  });
+  [fMin, fSec, fInc, fPeriods, fMode].forEach((el) => el.addEventListener('input', onFormChange));
 
   function openSettings() {
     pause();
-    fillForm(settings.base, settings.inc, settings.mode, settings.sound);
+    fillForm(settings);
     dialog.showModal();
   }
 
+  function invalid(field, message) {
+    field.setCustomValidity(message);
+    field.reportValidity();
+    field.setCustomValidity('');
+  }
+
   form.addEventListener('submit', (e) => {
-    if (e.submitter && e.submitter.value === 'apply') {
-      const base = Number(fMin.value) * 60 + Number(fSec.value);
-      if (!(base > 0)) {
-        e.preventDefault();
-        fMin.setCustomValidity('Set a starting time above zero');
-        fMin.reportValidity();
-        fMin.setCustomValidity('');
-        return;
-      }
-      e.preventDefault();
-      const apply = () => {
-        settings = sanitize({ base, inc: fInc.value, mode: fMode.value, sound: fSound.checked });
-        saveSettings();
-        reset();
-        dialog.close('apply');
-      };
-      if (isStarted() && s.flagged === null) {
-        askConfirm('Apply the new time control and reset the current game?', 'Reset').then((ok) => { if (ok) apply(); });
-      } else {
-        apply();
-      }
+    if (!e.submitter || e.submitter.value !== 'apply') return;
+    e.preventDefault();
+    const f = readForm();
+    if (f.mode === 'byoyomi') {
+      if (!(f.inc > 0)) return invalid(fInc, 'Set a period length above zero');
+      if (!(f.periods >= 1)) return invalid(fPeriods, 'Set at least one period');
+    } else if (!(f.base > 0)) {
+      return invalid(fMin, 'Set a starting time above zero');
+    }
+    const apply = () => {
+      settings = sanitize(f);
+      saveSettings();
+      reset();
+      dialog.close('apply');
+    };
+    if (isStarted() && s.flagged === null) {
+      askConfirm('Apply the new time control and reset the current game?', 'Reset').then((ok) => { if (ok) apply(); });
+    } else {
+      apply();
     }
   });
 

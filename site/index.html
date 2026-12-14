@@ -24,7 +24,7 @@
             <span class="time" id="time-0">5:00</span>
             <span class="meta">
               <span id="moves-0">Moves: 0</span>
-              <span class="delay" id="delay-0"></span>
+              <span class="info" id="info-0"></span>
               <span class="flag-note">Time's up</span>
             </span>
           </span>
@@ -52,7 +52,7 @@
             <span class="time" id="time-1">5:00</span>
             <span class="meta">
               <span id="moves-1">Moves: 0</span>
-              <span class="delay" id="delay-1"></span>
+              <span class="info" id="info-1"></span>
               <span class="flag-note">Time's up</span>
             </span>
           </span>
@@ -70,16 +70,22 @@
             <label>Seconds
               <input type="number" id="set-sec" min="0" max="59" step="1" inputmode="numeric" required>
             </label>
-            <label>Increment / delay (s)
-              <input type="number" id="set-inc" min="0" max="600" step="1" inputmode="numeric" required>
-            </label>
-            <label>Mode
+            <label class="f-mode">Mode
               <select id="set-mode">
                 <option value="fischer">Fischer increment</option>
                 <option value="delay">Simple delay</option>
                 <option value="bronstein">Bronstein delay</option>
+                <option value="byoyomi">Byo-yomi</option>
+                <option value="hourglass">Hourglass</option>
               </select>
             </label>
+            <label class="f-inc"><span id="set-inc-label">Increment (s)</span>
+              <input type="number" id="set-inc" min="0" max="600" step="1" inputmode="numeric" required>
+            </label>
+            <label class="f-periods">Periods
+              <input type="number" id="set-periods" min="1" max="99" step="1" inputmode="numeric" required>
+            </label>
+            <p class="mode-help" id="mode-help"></p>
             <label class="check"><input type="checkbox" id="set-sound"> Sound effects</label>
           </div>
           <p class="hint">Tap your own side after each move to start your opponent's clock.
@@ -135,6 +141,7 @@
   </footer>
 
   <script src="js/chess960.js"></script>
+  <script src="js/timecontrol.js"></script>
   <script src="js/clock.js"></script>
   <script src="js/app.js"></script>
 </body>
