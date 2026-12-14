@@ -103,6 +103,10 @@ button { font: inherit; color: inherit; }
 @media (max-width: 400px) { .tabs a { padding: 0.45rem 0.75rem; } }
 /* Hide (but keep the space of) the nav while a clock runs, to prevent stray taps. */
 body.clock-running .tabs a, body.clock-running .theme-btn { visibility: hidden; }
+/* Full screen is for playing: give the clock the whole screen. */
+:root:fullscreen .tabs { display: none; }
+.icon-exit-fs, :root:fullscreen .icon-enter-fs { display: none; }
+:root:fullscreen .icon-exit-fs { display: block; }
 
 main { flex: 1; min-height: 0; overflow: auto; }
 .view { height: 100%; }

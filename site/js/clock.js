@@ -540,6 +540,9 @@
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   });
+  document.addEventListener('fullscreenchange', () => {
+    fullscreenBtn.setAttribute('aria-label', document.fullscreenElement ? 'Exit full screen' : 'Full screen');
+  });
 
   const clockVisible = () => !$('view-clock').hidden;
   document.addEventListener('keydown', (e) => {
