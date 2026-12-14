@@ -80,10 +80,11 @@
 
   function route() {
     const [name, arg] = location.hash.replace(/^#/, '').split('/');
-    const view = name in views ? name : 'clock';
+    const view = Object.hasOwn(views, name) ? name : 'clock';
     for (const key of Object.keys(views)) {
       views[key].hidden = key !== view;
-      tabs[key].setAttribute('aria-selected', String(key === view));
+      if (key === view) tabs[key].setAttribute('aria-current', 'page');
+      else tabs[key].removeAttribute('aria-current');
     }
     document.body.dataset.view = view;
     if (view !== 'clock') window.ChessClock.pause();

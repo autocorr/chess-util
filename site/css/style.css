@@ -73,7 +73,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
   -webkit-tap-highlight-color: transparent;
 }
-.tabs a[aria-selected="true"] { background: var(--surface-2); color: var(--text); }
+.tabs a[aria-current="page"] { background: var(--surface-2); color: var(--text); }
 /* The theme button sits at the right; an equal empty space on the left keeps the tabs centred. */
 .tabs::before { content: ""; width: 40px; flex: none; margin-right: auto; }
 .theme-btn {
