@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17181c">
+  <meta name="description" content="Chess clock and Chess960 starting position generator.">
+  <title>Chess Clock &amp; Chess960</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <a href="#clock" role="tab" id="tab-clock" aria-controls="view-clock">Clock</a>
+    <a href="#960" role="tab" id="tab-960" aria-controls="view-960">Chess960</a>
+  </nav>
+
+  <main>
+    <!-- Chess clock -->
+    <section id="view-clock" class="view" role="tabpanel" aria-labelledby="tab-clock">
+      <div class="clock" id="clock">
+        <button type="button" class="player" id="player-0" aria-label="Top player clock">
+          <span class="player-inner">
+            <span class="time" id="time-0">5:00</span>
+            <span class="meta">
+              <span id="moves-0">Moves: 0</span>
+              <span class="delay" id="delay-0"></span>
+              <span class="flag-note">Time's up</span>
+            </span>
+          </span>
+        </button>
+
+        <div class="controls">
+          <button type="button" class="ctl" id="btn-reset" aria-label="Reset clock" title="Reset (R)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button type="button" class="ctl" id="btn-pause" aria-label="Pause" title="Pause / resume (P)" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-pause"><path d="M9 5v14M15 5v14"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-play"><path d="M7 4.5v15l12-7.5z"/></svg>
+          </button>
+          <span class="format" id="clock-format">5 + 3</span>
+          <button type="button" class="ctl" id="btn-settings" aria-label="Time control settings" title="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5m4 0h7M4 12h11m4 0h1M4 18h3m4 0h9"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>
+          </button>
+          <button type="button" class="ctl" id="btn-fullscreen" aria-label="Toggle full screen" title="Full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+          </button>
+        </div>
+
+        <button type="button" class="player" id="player-1" aria-label="Bottom player clock">
+          <span class="player-inner">
+            <span class="time" id="time-1">5:00</span>
+            <span class="meta">
+              <span id="moves-1">Moves: 0</span>
+              <span class="delay" id="delay-1"></span>
+              <span class="flag-note">Time's up</span>
+            </span>
+          </span>
+        </button>
+      </div>
+
+      <dialog id="settings-dialog" aria-labelledby="settings-title">
+        <form method="dialog" id="settings-form">
+          <h2 id="settings-title">Time control</h2>
+          <div class="presets" id="presets"></div>
+          <div class="fields">
+            <label>Minutes
+              <input type="number" id="set-min" min="0" max="600" step="1" inputmode="numeric" required>
+            </label>
+            <label>Seconds
+              <input type="number" id="set-sec" min="0" max="59" step="1" inputmode="numeric" required>
+            </label>
+            <label>Increment / delay (s)
+              <input type="number" id="set-inc" min="0" max="600" step="1" inputmode="numeric" required>
+            </label>
+            <label>Mode
+              <select id="set-mode">
+                <option value="fischer">Fischer increment</option>
+                <option value="delay">Simple delay</option>
+                <option value="bronstein">Bronstein delay</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="set-sound"> Sound effects</label>
+          </div>
+          <p class="hint">Tap your own side after each move to start your opponent's clock.
+            Keyboard: <kbd>Space</kbd> switch, <kbd>P</kbd> pause, <kbd>R</kbd> reset.</p>
+          <div class="dialog-actions">
+            <button type="submit" value="cancel" formnovalidate class="btn">Cancel</button>
+            <button type="submit" value="apply" class="btn primary">Apply &amp; reset</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+
+    <!-- Chess960 generator -->
+    <section id="view-960" class="view" role="tabpanel" aria-labelledby="tab-960" hidden>
+      <div class="c960">
+        <button type="button" class="btn primary big" id="c960-random">New random position</button>
+
+        <div class="numrow">
+          <button type="button" class="btn square" id="c960-prev" aria-label="Previous position">&lsaquo;</button>
+          <label class="numlabel">Position <span class="sr-only">number (0–959)</span>
+            <input type="number" id="c960-num" min="0" max="959" step="1" inputmode="numeric">
+          </label>
+          <button type="button" class="btn square" id="c960-next" aria-label="Next position">&rsaquo;</button>
+        </div>
+
+        <div class="board" id="c960-board" role="img"></div>
+        <p class="backrank" id="c960-backrank"></p>
+
+        <div class="fen">
+          <code id="c960-fen"></code>
+          <div class="fen-actions">
+            <button type="button" class="btn" id="c960-copy">Copy FEN</button>
+            <button type="button" class="btn" id="c960-share">Copy link</button>
+          </div>
+        </div>
+        <p class="hint">Position numbers follow the standard Scharnagl numbering. #518 is the classical setup.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPLv3</a>
+  </footer>
+
+  <script src="js/chess960.js"></script>
+  <script src="js/clock.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

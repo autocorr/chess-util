@@ -1,0 +1,51 @@
+# Chess Clock & Chess960
+
+A small, dependency-free static web app with two chess utilities:
+
+1. **Chess clock**: a two-player clock designed for a phone lying between the players.
+   The top half is rotated to face the opponent.
+   - Tap **your own side** after moving to start your opponent's clock.
+     Before the game starts, tapping a side starts the *other* player's clock.
+   - Fischer increment, simple (US) delay and Bronstein delay.
+   - Presets from 1+0 to 90+30, or a custom time. Settings are saved in `localStorage`.
+   - Move counters, tenths of a second under 10 s, a sound and vibration on flag fall,
+     pause/resume, full screen, and the Screen Wake Lock API to keep the display on.
+   - Keyboard: <kbd>Space</kbd>/<kbd>Enter</kbd> switch, <kbd>P</kbd> pause, <kbd>R</kbd> reset.
+2. **Chess960 generator**: a random (CSPRNG) or chosen Fischer Random starting position,
+   numbered 0–959 using the standard Scharnagl numbering (518 = classical).
+   It shows a board diagram and the X-FEN, and has a shareable link (`#960/<n>`).
+
+Everything is plain HTML, CSS and JavaScript in [`site/`](site/). There is no build step and no external libraries.
+
+## Run locally
+
+```sh
+cd site && python3 -m http.server 8000
+# open http://localhost:8000/
+```
+
+Opening `site/index.html` directly from disk also works.
+
+## Tests
+
+The Chess960 logic has unit tests that use Node's built-in test runner (Node 18+, no packages):
+
+```sh
+node --test tests/
+```
+
+## Deployment
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs the tests and then deploys
+`site/` to GitHub Pages on every push to `main`. Pull requests only run the tests.
+
+One-time setup: in the repository, go to **Settings → Pages → Build and deployment → Source**
+and select **GitHub Actions**.
+
+## License
+
+Copyright (C) 2026 Brian Svoboda
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version. See [LICENSE](LICENSE).
