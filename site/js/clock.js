@@ -107,7 +107,7 @@
   }
 
   function press(p) {
-    if (s.flagged !== null || dialog.open) return;
+    if (s.flagged !== null || anyDialogOpen()) return;
     if (s.active === null) { // first tap: tapping your side starts your opponent's clock
       startTurn(1 - p);
       beep(660, 0.05, 0.12);
@@ -318,15 +318,33 @@
         fMin.setCustomValidity('');
         return;
       }
-      if (isStarted() && s.flagged === null && !confirm('Apply the new time control and reset the current game?')) {
-        e.preventDefault();
-        return;
+      e.preventDefault();
+      const apply = () => {
+        settings = sanitize({ base, inc: fInc.value, mode: fMode.value, sound: fSound.checked });
+        saveSettings();
+        reset();
+        dialog.close('apply');
+      };
+      if (isStarted() && s.flagged === null) {
+        askConfirm('Apply the new time control and reset the current game?', 'Reset').then((ok) => { if (ok) apply(); });
+      } else {
+        apply();
       }
-      settings = sanitize({ base, inc: fInc.value, mode: fMode.value, sound: fSound.checked });
-      saveSettings();
-      reset();
     }
   });
+
+  // In-page confirmation (window.confirm is blocked in sandboxed frames).
+  const confirmDialog = $('confirm-dialog');
+  function askConfirm(message, okLabel = 'OK') {
+    $('confirm-msg').textContent = message;
+    $('confirm-ok').textContent = okLabel;
+    confirmDialog.returnValue = '';
+    confirmDialog.showModal();
+    return new Promise((resolve) => {
+      confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'ok'), { once: true });
+    });
+  }
+  const anyDialogOpen = () => dialog.open || confirmDialog.open;
 
   // ---------- input ----------
 
@@ -349,7 +367,8 @@
   function confirmReset() {
     if (isStarted() && s.flagged === null) {
       pause();
-      if (!confirm('Reset the clock?')) return;
+      askConfirm('Reset the clock?', 'Reset').then((ok) => { if (ok) reset(); });
+      return;
     }
     reset();
   }
@@ -363,7 +382,7 @@
 
   const clockVisible = () => !$('view-clock').hidden;
   document.addEventListener('keydown', (e) => {
-    if (!clockVisible() || dialog.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!clockVisible() || anyDialogOpen() || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest('input, select, textarea, .controls button')) return;
     if (e.code === 'Space' || e.code === 'Enter') {
       e.preventDefault();

@@ -10,8 +10,6 @@
   --accent-hi: #4fa760;
   --warn: #c2702a;
   --danger: #c9433d;
-  --light-sq: #f0d9b5;
-  --dark-sq: #b58863;
   color-scheme: dark;
 }
 
@@ -278,6 +276,8 @@ kbd {
 }
 
 .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+dialog.confirm { width: min(90vw, 340px); }
+dialog.confirm p { margin: 0.2rem 0 1rem; font-size: 1.1rem; font-weight: 600; }
 
 /* ---------- Chess960 ---------- */
 
@@ -309,56 +309,26 @@ kbd {
 .numlabel input::-webkit-inner-spin-button,
 .numlabel input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-.board {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  aspect-ratio: 1;
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.4);
-}
-.sq { position: relative; display: grid; place-items: center; }
-.sq.light { background: var(--light-sq); }
-.sq.dark { background: var(--dark-sq); }
-.pc {
-  font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", serif;
-  font-size: min(9vw, 46px);
-  line-height: 1;
-  user-select: none;
-}
-.pc.w {
-  color: #fff;
-  text-shadow: -1px 0 #222, 1px 0 #222, 0 -1px #222, 0 1px #222, 0 2px 3px rgb(0 0 0 / 0.35);
-}
-.pc.b { color: #1d1d1d; text-shadow: 0 1px 2px rgb(255 255 255 / 0.25); }
-.coord {
-  position: absolute;
-  font-size: min(2.4vw, 11px);
-  font-weight: 700;
-  line-height: 1;
-}
-.coord.file { right: 3px; bottom: 2px; }
-.coord.rank { left: 3px; top: 2px; }
-.sq.light .coord { color: var(--dark-sq); }
-.sq.dark .coord { color: var(--light-sq); }
-
 .backrank {
-  margin: 0;
-  text-align: center;
-  font-family: ui-monospace, "DejaVu Sans Mono", monospace;
-  font-size: 1.4rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.3rem;
 }
-.backrank small {
-  display: block;
-  font-family: system-ui, sans-serif;
-  font-size: 0.8rem;
+.backrank span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  background: var(--surface);
+  border-radius: 8px;
+  font-family: ui-monospace, "DejaVu Sans Mono", monospace;
+  font-size: min(9vw, 2.75rem);
+  font-weight: 700;
+}
+.backrank-note {
+  margin: -0.4rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
   font-weight: 600;
-  letter-spacing: 0;
   color: var(--muted);
 }
 

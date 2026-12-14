@@ -13,7 +13,7 @@ A small, dependency-free static web app with two chess utilities:
    - Keyboard: <kbd>Space</kbd>/<kbd>Enter</kbd> switch, <kbd>P</kbd> pause, <kbd>R</kbd> reset.
 2. **Chess960 generator**: a random (CSPRNG) or chosen Fischer Random starting position,
    numbered 0–959 using the standard Scharnagl numbering (518 = classical).
-   It shows a board diagram and the X-FEN, and has a shareable link (`#960/<n>`).
+   It shows the back-rank letters and the X-FEN, and has a shareable link (`#960/<n>`).
 
 Everything is plain HTML, CSS and JavaScript in [`site/`](site/). There is no build step and no external libraries.
 

@@ -90,6 +90,16 @@
           </div>
         </form>
       </dialog>
+
+      <dialog id="confirm-dialog" class="confirm" aria-labelledby="confirm-msg">
+        <form method="dialog">
+          <p id="confirm-msg"></p>
+          <div class="dialog-actions">
+            <button type="submit" value="cancel" class="btn">Cancel</button>
+            <button type="submit" value="ok" class="btn primary" id="confirm-ok">OK</button>
+          </div>
+        </form>
+      </dialog>
     </section>
 
     <!-- Chess960 generator -->
@@ -105,8 +115,8 @@
           <button type="button" class="btn square" id="c960-next" aria-label="Next position">&rsaquo;</button>
         </div>
 
-        <div class="board" id="c960-board" role="img"></div>
-        <p class="backrank" id="c960-backrank"></p>
+        <div class="backrank" id="c960-backrank" role="img"></div>
+        <p class="backrank-note" id="c960-note" hidden>Classical setup</p>
 
         <div class="fen">
           <code id="c960-fen"></code>

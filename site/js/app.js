@@ -7,51 +7,21 @@
 
   // ---------- Chess960 view ----------
 
-  const GLYPHS = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
   const NAMES = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
-  const FILES = 'abcdefgh';
-  const boardEl = $('c960-board');
   const numInput = $('c960-num');
   const backrankEl = $('c960-backrank');
+  const noteEl = $('c960-note');
   const fenEl = $('c960-fen');
   let current = null;
 
-  function pieceSpan(letter) {
-    const span = document.createElement('span');
-    const white = letter === letter.toUpperCase();
-    span.className = `pc ${white ? 'w' : 'b'}`;
-    span.textContent = GLYPHS[letter.toUpperCase()] + '︎'; // force text (not emoji) glyphs
-    return span;
-  }
-
-  function renderBoard(backRank) {
-    const ranks = {
-      8: backRank.toLowerCase(), 7: 'pppppppp', 2: 'PPPPPPPP', 1: backRank,
-    };
-    const frag = document.createDocumentFragment();
-    for (let r = 8; r >= 1; r--) {
-      for (let f = 0; f < 8; f++) {
-        const sq = document.createElement('div');
-        sq.className = `sq ${(f + r) % 2 === 1 ? 'dark' : 'light'}`;
-        if (ranks[r]) sq.appendChild(pieceSpan(ranks[r][f]));
-        if (r === 1) {
-          const c = document.createElement('span');
-          c.className = 'coord file';
-          c.textContent = FILES[f];
-          sq.appendChild(c);
-        }
-        if (f === 0) {
-          const c = document.createElement('span');
-          c.className = 'coord rank';
-          c.textContent = String(r);
-          sq.appendChild(c);
-        }
-        frag.appendChild(sq);
-      }
-    }
-    boardEl.replaceChildren(frag);
-    boardEl.setAttribute('aria-label', 'White back rank: ' +
-      [...backRank].map((p, i) => `${NAMES[p]} on ${FILES[i]}1`).join(', '));
+  function renderBackRank(backRank) {
+    backrankEl.replaceChildren(...[...backRank].map((p) => {
+      const span = document.createElement('span');
+      span.textContent = p;
+      return span;
+    }));
+    backrankEl.setAttribute('aria-label', 'White back rank, a to h: ' +
+      [...backRank].map((p) => NAMES[p]).join(', '));
   }
 
   function setPosition(n, { updateHash = true } = {}) {
@@ -59,13 +29,8 @@
     current = n;
     const backRank = Chess960.positionFromNumber(n);
     numInput.value = String(n);
-    renderBoard(backRank);
-    backrankEl.textContent = [...backRank].join(' ');
-    if (n === Chess960.STANDARD) {
-      const note = document.createElement('small');
-      note.textContent = 'classical setup';
-      backrankEl.append(note);
-    }
+    renderBackRank(backRank);
+    noteEl.hidden = n !== Chess960.STANDARD;
     fenEl.textContent = Chess960.toFen(backRank);
     if (updateHash) history.replaceState(null, '', `#960/${n}`);
   }
