@@ -31,7 +31,7 @@ Opening `site/index.html` directly from disk also works.
 The Chess960 logic has unit tests that use Node's built-in test runner (Node 18+, no packages):
 
 ```sh
-node --test tests/
+node --test tests/*.test.js
 ```
 
 ## Deployment

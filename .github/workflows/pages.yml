@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - name: Run unit tests
-        run: node --test tests/
+        run: node --test tests/*.test.js
 
   deploy:
     needs: test

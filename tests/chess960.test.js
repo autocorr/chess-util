@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Run with: node --test tests/
+// Run with: node --test tests/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C960 = require('../site/js/chess960.js');
